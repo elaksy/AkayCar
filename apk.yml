@@ -1,0 +1,35 @@
+name: APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: En yeni zip dosyasini ac
+        id: pick
+        run: |
+          best=0
+          pick=""
+          for z in *.zip; do
+            v=$(unzip -p "$z" AracEkrani/app/build.gradle 2>/dev/null | grep -oP 'versionCode \K[0-9]+' || true)
+            if [ -n "$v" ] && [ "$v" -gt "$best" ]; then best=$v; pick="$z"; fi
+          done
+          if [ -z "$pick" ]; then echo "AracEkrani zip dosyasi bulunamadi"; exit 1; fi
+          echo "Derlenen dosya: $pick (surum kodu $best)"
+          rm -rf AracEkrani
+          unzip -oq "$pick"
+          echo "code=$best" >> "$GITHUB_OUTPUT"
+      - run: gradle -p AracEkrani assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AracEkrani-apk-surum-${{ steps.pick.outputs.code }}
+          path: AracEkrani/app/build/outputs/apk/debug/app-debug.apk
