@@ -1,4 +1,6 @@
 name: APK
+permissions:
+  contents: write
 on:
   push:
   workflow_dispatch:
@@ -35,3 +37,16 @@ jobs:
         with:
           name: AracEkrani-apk-surum-${{ steps.pick.outputs.code }}
           path: AracEkrani/app/build/outputs/apk/debug/app-debug.apk
+      - name: Guncelleme surumu yayinla (yalniz main)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CODE: ${{ steps.pick.outputs.code }}
+        run: |
+          cp AracEkrani/app/build/outputs/apk/debug/app-debug.apk AracEkrani.apk
+          NOTES="$(cat AracEkrani/yenilikler.txt 2>/dev/null || true)"
+          [ -n "$NOTES" ] || NOTES="Yeni surum"
+          SUM="$(sha256sum AracEkrani.apk | cut -d' ' -f1)"
+          printf '%s\n\nsha256: %s\n' "$NOTES" "$SUM" > notes.txt
+          gh release delete "build-$CODE" -y --cleanup-tag || true
+          gh release create "build-$CODE" AracEkrani.apk --title "Arac Ekrani $CODE" --notes-file notes.txt --latest
