@@ -32,7 +32,10 @@ jobs:
           rm -rf AracEkrani
           unzip -oq "$pick"
           echo "code=$best" >> "$GITHUB_OUTPUT"
-      - run: gradle -p AracEkrani assembleDebug
+      - name: Derle
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: gradle -p AracEkrani assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: AracEkrani-apk-surum-${{ steps.pick.outputs.code }}
